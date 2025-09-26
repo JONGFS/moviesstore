@@ -1,6 +1,17 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from .models import Movie, Review
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError
+from django.shortcuts import render, redirect
+from .forms import MovieRequestForm
+from .models import MovieRequest
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError
+from django.shortcuts import render, redirect
+
 
 def index(request):
     search_term = request.GET.get('search')
@@ -61,3 +72,34 @@ def delete_review(request, id, review_id):
     review = get_object_or_404(Review, id=review_id, user=request.user)
     review.delete()
     return redirect('movies.show', id=id)
+
+
+
+@login_required
+def request_movie(request):
+    # POST: create OR delete, based on a hidden "action" field
+    if request.method == "POST":
+        action = request.POST.get("action", "create")
+        if action == "delete":
+            pk = request.POST.get("pk")
+            # delete only if it belongs to the current user
+            deleted, _ = MovieRequest.objects.filter(pk=pk, user=request.user).delete()
+            messages.success(request, "Request deleted." if deleted else "Nothing to delete.")
+            return redirect("request_movie")
+
+        # create
+        form = MovieRequestForm(request.POST)
+        if form.is_valid():
+            obj = form.save(commit=False)
+            obj.user = request.user
+            try:
+                obj.save()
+                messages.success(request, "Movie request submitted.")
+            except IntegrityError:
+                messages.info(request, "You already requested this movie.")
+            return redirect("request_movie")
+    else:
+        form = MovieRequestForm()
+
+    my_requests = MovieRequest.objects.filter(user=request.user)
+    return render(request, "movies/request_movie.html", {"form": form, "my_requests": my_requests})

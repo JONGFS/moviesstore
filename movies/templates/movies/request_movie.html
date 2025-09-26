@@ -1,0 +1,44 @@
+{# templates/movies/request_movie.html #}
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+  <h1>Request a Movie</h1>
+
+  <form method="post" class="mb-4">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="mb-3">
+      {{ form.name.label_tag }} {{ form.name }}
+      {{ form.name.errors }}
+    </div>
+    <div class="mb-3">
+      {{ form.description.label_tag }} {{ form.description }}
+      {{ form.description.errors }}
+    </div>
+    <button type="submit" class="btn btn-primary">Submit Request</button>
+  </form>
+
+  <h2>Your Requests</h2>
+  <ul class="list-group">
+    {% for r in my_requests %}
+      <li class="list-group-item">
+        <div class="d-flex justify-content-between">
+          <div>
+            <strong>{{ r.name }}</strong>
+            <div class="text-muted small">{{ r.created_at|date:"M d, Y H:i" }}</div>
+            <div style="white-space:pre-wrap">{{ r.description }}</div>
+          </div>
+          <form method="post" style="margin:0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="pk" value="{{ r.pk }}">
+            <button class="btn btn-outline-danger btn-sm">Delete</button>
+          </form>
+        </div>
+      </li>
+    {% empty %}
+      <li class="list-group-item">You haven’t requested any movies yet.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}
